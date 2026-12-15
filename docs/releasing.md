@@ -33,12 +33,15 @@
    完整规则见根 [`开发指南.md`](../开发指南.md) §四.9。
 6. 宿主侧刷新 `decoders.json` 镜像，验证「可下载」卡与安装。
 
-★ **发布 ZIP 一律由 7-Zip 生成**（2026-11-04 起）：`package_decoders.py` 调 7-Zip 命令行
+★ **发布 ZIP 一律由 7-Zip 生成**（2026-11-04 起；★ 2026-12-15 m203 方案 C 改 LZMA）：`package_decoders.py` 调 7-Zip 命令行
 （`7z` / `7za` / `7zz`，PATH 里找不到时可用 `RUPIX_7Z` 指到可执行文件），参数是
-`a -tzip -mx=9 -mtm=off -mta=off -mtc=off`。产物仍是**标准 ZIP / Deflate**、文件名仍是
-`<id>_<version>.zip`，不是 `.7z`，宿主解压链路一字未改。换工具的理由只有一个：同样内容，
-最高级 Deflate 实测比原先的默认级别更小（851 KB DLL：7-Zip 371,876 B，Python 默认 387,583 B，
-省约 4%）。找不到 7-Zip 时脚本**直接报错退出，不静默回退**，前置依赖见
+`a -tzip -mm=LZMA -mx=5 -mtm=off -mta=off -mtc=off`。产物仍是**标准 ZIP**（容器 `.zip`、
+方法号 14 = LZMA）、文件名仍是
+`<id>_<version>.zip`，不是 `.7z`；宿主解压链路只多开一个纯 Rust `lzma` feature
+（`zip` crate → `lzma-rust2`，exe +30,208 B），互操作经宿主探针逐字节验证。换 LZMA 的理由：
+同样内容比 max Deflate 实测小 ~26.5%（八档 41,108,154 → 30,212,719 B，m203 实测；
+单枚 851 KB DLL：Deflate 371,876 B → LZMA 311,697 B，省约 16%）。找不到 7-Zip 时脚本
+**直接报错退出，不静默回退**，前置依赖见
 [`building.md`](building.md)。
 
 ★ **打包仍是确定性的**：7-Zip 从磁盘 mtime 取条目时间，所以 `pack_zip()` 在打包前把暂存

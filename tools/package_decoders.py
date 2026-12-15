@@ -189,7 +189,10 @@ def seven_zip() -> str:
 def pack_zip(zip_path: Path, stage: Path, exe7z: str) -> None:
     """Pack a staged directory with 7-Zip, keeping the archive reproducible.
 
-    `-tzip -mx=9` = ZIP / max Deflate (better ratio than the default level).
+    `-tzip -mm=LZMA -mx=5` = ZIP container / LZMA method (code 14), the m203
+    plan-C decision: ~26.5% smaller than max Deflate on the same content. The
+    host `zip` crate reads it back via its pure-Rust `lzma` backend (interop
+    verified byte-identical by the host probe `examples/zip_lzma_probe`).
     `-mtm/-mta/-mtc=off` = do not emit high-precision NTFS timestamps, so the
     DOS timestamp we fixed on disk is the only one that lands in the archive.
     """
@@ -200,7 +203,7 @@ def pack_zip(zip_path: Path, stage: Path, exe7z: str) -> None:
         zip_path.unlink()
     names = [p.name for p in sorted(stage.iterdir())]
     subprocess.run(
-        [exe7z, "a", "-tzip", "-mx=9", "-mtm=off", "-mta=off", "-mtc=off",
+        [exe7z, "a", "-tzip", "-mm=LZMA", "-mx=5", "-mtm=off", "-mta=off", "-mtc=off",
          "-bso0", "-bsp0", str(zip_path), *names],
         cwd=stage, check=True,
     )

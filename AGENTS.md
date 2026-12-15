@@ -171,9 +171,12 @@
   `pro` 在 `workspace/decoders/pro/` 下跑 `cargo build --release -p rupix-pro`；
   测试把 `build` 换成 `test -- --test-threads=1`。`build.ps1` 只在用户明确要求全量发版时用。
   单档构建后只替换 `.build/decoders/<id>_<ver>.dll` 并只重打该档 ZIP；不要重打其他档。
-- ★ **发布 ZIP 一律由 7-Zip 生成**（2026-11-04）：`package_decoders.py` 调 `7z` / `7za` /
-  `7zz`（或 `RUPIX_7Z` 指到可执行文件）打 `-tzip -mx=9` 的**标准 ZIP**，压缩率高于默认
-  Deflate；找不到工具直接报错退出，**不退回 Python `zipfile` 直接写包**。打包前把暂存目录
+- ★ **发布 ZIP 一律由 7-Zip 生成**（2026-11-04 立 7-Zip 规矩；★ 2026-12-15 m203 方案 C
+  把压缩方法从 max Deflate 改 **LZMA**）：`package_decoders.py` 调 `7z` / `7za` /
+  `7zz`（或 `RUPIX_7Z` 指到可执行文件）打 `-tzip -mm=LZMA -mx=5` 的**标准 ZIP**
+  （容器仍是 `.zip`、方法号 14，实测同内容比 max Deflate 小 ~26.5%；宿主 `zip` crate
+  已开纯 Rust `lzma` 后端读回，互操作经宿主探针 `examples/zip_lzma_probe` 逐字节验证）；
+  找不到工具直接报错退出，**不退回 Python `zipfile` 直接写包**。打包前把暂存目录
   （含目录自身）的 mtime 压到 `1980-01-01`，并用 `-mtm/-mta/-mtc=off` 关掉高精度时间字段，
   保住"同内容同字节"。规则与实测见 `docs/releasing.md`，前置依赖见 `docs/building.md`。
 - 发布目录**只有** DLL（在 `../.temp/decoder-dist`）；中间产物在 `<target-dir>/release/<id>.dll`（`<target-dir>` =
