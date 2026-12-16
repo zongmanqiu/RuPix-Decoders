@@ -129,10 +129,10 @@ rupix_abi::export_caps!(
 );
 
 rupix_abi::export_metadata! {
-    "version" => "0.5.5",
+    "version" => "0.5.6",
     "author" => "RuPix",
     "license" => "AGPL-3.0",
-    "released" => "2026-11-25",
+    "released" => "2026-12-15",
 }
 
 const BIT_DEPTH_8: u32 = 8;

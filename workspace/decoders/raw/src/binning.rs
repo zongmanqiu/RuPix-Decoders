@@ -240,7 +240,7 @@ pub fn develop_binned(
     // 于是这条腿给 1.0、全尺寸腿给 1.39，升级时整张图跳亮 15.7 个灰阶。
     let exposure = scene_gain(img);
     let mut out = vec![0u8; ow * oh * 4];
-    for (i, d4) in out.chunks_exact_mut(4).enumerate() {
+    for (i, d4) in out.as_chunks_mut::<4>().0.iter_mut().enumerate() {
         let rgb = &linear[i * 3..i * 3 + 3];
         d4[0] = gamma.encode(rgb[0] * exposure);
         d4[1] = gamma.encode(rgb[1] * exposure);

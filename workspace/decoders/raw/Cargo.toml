@@ -4,7 +4,10 @@ name = "rupix-raw"
 # `iv_render_raw`、认领后缀 29 → 40）。这不是一次"合并出一个新解码器"的版本重置，
 # 而是 raw 解码器自身的功能增长，所以延续 0.3.x 的线往上跳小版本。
 # 0.5.3 → 0.5.4（2026-11-08）：两条显影腿共用 scene_gain，修"首帧出图后停一会儿变亮"。
-version = "0.5.5"
+# 0.5.5 → 0.5.6（2026-12-15）：flashraw vendored（上游 0.1.1 已从 crates.io 删除，
+# 见 patches/flashraw-0.1.1/）。依赖来源变化重编后 DLL 字节必然不同，按发布物语义
+# bump 小版本；解码行为零变化。
+version = "0.5.6"
 edition = "2021"
 license = "AGPL-3.0"
 description = "RuPix 解码器：相机 RAW（CR2/CR3/NEF/ARW/DNG/RAF 等）+ 裸像素参数化数据（raw/rgba/gray/yuv…）"
@@ -38,4 +41,8 @@ rawler = "0.7.2"
 # X3F fallback: rawler 0.7.2 exposes the X3F container but its compressed
 # sensor path is `not implemented`; flashraw (MIT/Apache-2.0) supplies the
 # real frame. Only used when rawler fails on .x3f.
-flashraw = { version = "0.1.1", default-features = false, features = ["simd", "icc"] }
+# ★ Vendored (m398): flashraw 0.1.1 (all five crates) was deleted from
+# crates.io — every dependency change used to die on resolution. The tree
+# now lives at ../../../.3rd/flashraw-0.1.1 (see SOURCE.md there); internal
+# version deps are path-ized, so resolution never touches crates.io.
+flashraw = { path = "../../../../.3rd/flashraw-0.1.1/flashraw", default-features = false, features = ["simd", "icc"] }

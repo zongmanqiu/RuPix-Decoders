@@ -444,8 +444,6 @@ checksum = "aedcfb3409746eddb02b9e19ebda1c3394f759a152e48ee875a0844d1b955484"
 [[package]]
 name = "flashraw"
 version = "0.1.1"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "19b9e98fcbfa0ebbcd891315b00e49ffe1efb338c3ba7a1c2d3e4a145cf6be19"
 dependencies = [
  "flashraw-camera-db",
  "flashraw-codecs",
@@ -457,8 +455,6 @@ dependencies = [
 [[package]]
 name = "flashraw-camera-db"
 version = "0.1.1"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "a31e41773f47a27f5ffd91cd54a2a6f165e6d9253f720143a04502cb863bfd1b"
 dependencies = [
  "serde",
  "serde_json",
@@ -467,8 +463,6 @@ dependencies = [
 [[package]]
 name = "flashraw-codecs"
 version = "0.1.1"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "5003f7d9cb205d4808c6d4744962d5791bd3c0f90a25b3c3cf58f43990160356"
 dependencies = [
  "flashraw-core",
  "rayon",
@@ -480,8 +474,6 @@ dependencies = [
 [[package]]
 name = "flashraw-core"
 version = "0.1.1"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "17e44e91643ffccded486415de5b9c29ca92e8abd04c707b86666a9e92d8a378"
 dependencies = [
  "libc",
  "rayon",
@@ -491,8 +483,6 @@ dependencies = [
 [[package]]
 name = "flashraw-formats"
 version = "0.1.1"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "bd3a56dffdd7c00b5eb7e664475f27ce04669158c02a4ec736fceff1294a5bdd"
 dependencies = [
  "flashraw-camera-db",
  "flashraw-codecs",
@@ -1769,7 +1759,7 @@ dependencies = [
 
 [[package]]
 name = "rupix-raw"
-version = "0.5.5"
+version = "0.5.6"
 dependencies = [
  "flashraw",
  "rawler",

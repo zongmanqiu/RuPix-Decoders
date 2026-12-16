@@ -1,0 +1,27 @@
+{
+  "crate": "flashraw",
+  "version": "0.1.1",
+  "upstream": "（上游未填仓库地址；crates.io 页面为唯一公开痕迹）",
+  "crates_io": "flashraw",
+  "vendor_dir": "../.3rd/flashraw-0.1.1",
+  "used_by": "workspace/decoders/raw（X3F fallback，default-features=false + simd/icc）",
+  "patches": [
+    {
+      "id": "P01",
+      "file": "P01-vendored-path-deps.patch",
+      "date": "2026-12-15",
+      "summary": "五包内部依赖（flashraw->4、formats->3、codecs->1 共 8 处）从 version 依赖改 path 依赖，使 vendored 树脱离 crates.io 自洽解析；另加自建 workspace 壳 Cargo.toml（members 五成员 + resolver 2，原文见本 README 末尾）",
+      "files": [
+        "flashraw/Cargo.toml",
+        "formats/Cargo.toml",
+        "codecs/Cargo.toml"
+      ]
+    }
+  ],
+  "upstream_check": {
+    "checked_at": "2026-12-15",
+    "upstream_latest_known": "0.1.1（已从 crates.io 删除，现存最低 0.3.0）",
+    "interval_days": 90,
+    "how": "★ 特殊形态：0.1.1 已被删除，无法对 crates.io 现存版本核对。核对 = 三项确认：① crates.io API 查 flashraw 各包仍无 0.1.1；② .3rd/flashraw-0.1.1 目录完好（五包 + SOURCE.md）；③ 本机 cargo 缓存的五枚 .crate 仍在（rsproxy 镜像 cache）。逐项确认后更新本日期。"
+  }
+}

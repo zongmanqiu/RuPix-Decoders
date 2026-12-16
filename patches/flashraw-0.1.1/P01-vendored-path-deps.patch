@@ -1,0 +1,53 @@
+diff --git a/flashraw/Cargo.toml b/flashraw/Cargo.toml
+--- a/flashraw/Cargo.toml
++++ b/flashraw/Cargo.toml
+@@ -89,15 +89,19 @@ path = "benches/kernels.rs"
+ harness = false
+ 
+ [dependencies.flashraw-camera-db]
++path = "../camera-db"
+ version = "0.1.1"
+ 
+ [dependencies.flashraw-codecs]
++path = "../codecs"
+ version = "0.1.1"
+ 
+ [dependencies.flashraw-core]
++path = "../core"
+ version = "0.1.1"
+ 
+ [dependencies.flashraw-formats]
++path = "../formats"
+ version = "0.1.1"
+ 
+ [dependencies.flashraw-gpu]
+diff --git a/formats/Cargo.toml b/formats/Cargo.toml
+--- a/formats/Cargo.toml
++++ b/formats/Cargo.toml
+@@ -62,12 +62,15 @@ name = "flashraw_formats"
+ path = "src/lib.rs"
+ 
+ [dependencies.flashraw-camera-db]
++path = "../camera-db"
+ version = "0.1.1"
+ 
+ [dependencies.flashraw-codecs]
++path = "../codecs"
+ version = "0.1.1"
+ 
+ [dependencies.flashraw-core]
++path = "../core"
+ version = "0.1.1"
+ 
+ [dependencies.rayon]
+diff --git a/codecs/Cargo.toml b/codecs/Cargo.toml
+--- a/codecs/Cargo.toml
++++ b/codecs/Cargo.toml
+@@ -61,6 +61,7 @@ name = "flashraw_codecs"
+ path = "src/lib.rs"
+ 
+ [dependencies.flashraw-core]
++path = "../core"
+ version = "0.1.1"
+ 
+ [dependencies.jxl-oxide]

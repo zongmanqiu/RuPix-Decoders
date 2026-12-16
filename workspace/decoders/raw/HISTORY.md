@@ -3,6 +3,16 @@
 > 只记 DLL 对外可见的变化。ABI 版本史见 `解码器开发规范.md` §九。
 > 本档是 tier + 引擎：显影链在 `workspace/decoders/raw/src/lib.rs`，不在单库。
 
+## 0.5.6 — 2026-12-15 — abi 6
+
+- **依赖供应链**：`flashraw`（X3F fallback 腿）从 crates.io version 依赖改为
+  **vendored path 依赖**——上游 0.1.1 全家（根包 + core/codecs/camera-db/formats）
+  已被发布者从 crates.io 彻底删除，version 依赖让解码器仓的**任何**依赖变更都在
+  解析期判死（E12/E23 两轮实测撞墙）。副本在 `.3rd/flashraw-0.1.1/`（五包解包原文 +
+  内部依赖 path 化），公开登记在 `patches/flashraw-0.1.1/`（README + manifest + P01）。
+- **未变**：依赖版本仍是 flashraw 0.1.1（同字节源码、同 features simd/icc），后缀
+  集合、ABI 版本、显影路径与像素输出全部不变（31 条 lib 测试全绿）。
+
 ## 0.5.5 — 2026-11-25 — abi 6
 
 - **可并发调用**：新增能力位 `CAP_PARALLEL`（v6 内加法，`1 << 8`）。宿主据此对
