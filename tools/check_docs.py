@@ -15,6 +15,7 @@ Drift nobody can run into is not a gate: build.ps1 had no step that ran this scr
 Usage: python tools/check_docs.py
 """
 
+import json
 import re
 import sys
 from pathlib import Path
@@ -31,6 +32,7 @@ BENCH_README = ROOT / "workspace" / "singles" / "README.md"
 # 不在这道门禁的管辖内。
 DECODER_ROOTS = (DECODERS,)
 README = ROOT / "README.md"
+DECODERS_JSON = ROOT / "decoders.json"   # 门面表判等的正本（m407）
 DOCS_REQUIRED = (
     "README.md", "architecture.md", "building.md", "releasing.md",
     "testing.md", "catalog.md", "contributing.md", "history-policy.md",
@@ -64,6 +66,14 @@ REQUIRED_HEADINGS = ("iv_probe",)
 # docs/*.md 共 399 个锚号，旧正则只解析出 342 个，漏掉的正是漂移最集中的那批。
 ANCHOR = re.compile(r"`((?:[\w./\\-]+)?:[\d][\d,\s-]*)`")
 FILE_IN_TEXT = re.compile(r"[\w.\-]+\.(?:rs|toml|lock|py|c|cc|h|hpp|md|json|cmake)\b")
+# README 八档门面表的一行（m407）：DLL / 版本 / 认领后缀数 / ZIP 大小 / 日期 / gitee / github。
+# ZIP 大小只解析不判等——它是重包实测字节的约值，本地没有机器可读正本（README 已标注）。
+FACADE_ROW = re.compile(
+    r"^\|\s*`(?P<id>[^`]+)`\s*\|\s*(?P<ver>\d[\w.]*)\s*\|"
+    r"\s*(?P<exts>\d+)\s*\|\s*(?P<mb>[\d.]+)\s*MB\s*\|"
+    r"\s*(?P<date>\d{4}-\d{2}-\d{2})\s*\|"
+    r"\s*\[[^\]]*\]\((?P<gitee>[^)]+)\)\s*\|\s*\[[^\]]*\]\((?P<github>[^)]+)\)\s*\|\s*$"
+)
 
 
 def _is_decoder(path):
@@ -354,11 +364,62 @@ def non_ascii_scripts():
     return out
 
 
+def facade_table_drift():
+    """README 八档门面表必须逐格等于 decoders.json 正本（m407）。
+
+    守：id 集合（不多不少）、版本、认领后缀数、发行日期、gitee / github 两列下载地址。
+    不守：ZIP 大小（约值，来源为重包实测字节、本地无机器可读正本，README 已标注）。
+    动机：m203 重包后整列停在旧字节两个月无人拦（检查轮 2 D4）；这类“改清单忘了改表”
+    与宿主 A5 的“补丁静默失效”是同一类事故——不守在机器里就一定能漂。
+    防御：解析到的表行数少于 decoders.json 的档数即报红——格式一变就静默通过是假绿，
+    与宿主 A4 的“测试夹具侥幸”同一个教训。
+    """
+    out = []
+    if not DECODERS_JSON.is_file():
+        return ["decoders.json does not exist"]
+    if not README.is_file():
+        return ["README.md does not exist"]
+    try:
+        data = json.loads(DECODERS_JSON.read_text(encoding="utf-8"))
+    except (OSError, ValueError) as exc:
+        return ["decoders.json unreadable: %s" % exc]
+    truth = {row["id"]: row for row in data}
+    rows = {}
+    for lineno, line in enumerate(README.read_text(encoding="utf-8").splitlines(), 1):
+        m = FACADE_ROW.match(line)
+        if m:
+            rows[m.group("id")] = (lineno, m.groupdict())
+    if len(rows) < len(truth):
+        out.append("README facade table: parsed %d rows, decoders.json has %d "
+                   "- table format drifted (or a row is malformed)?"
+                   % (len(rows), len(truth)))
+    for pid in sorted(set(rows) - set(truth)):
+        out.append("README facade table lists `%s` but decoders.json does not" % pid)
+    for pid in sorted(set(truth) - set(rows)):
+        out.append("README facade table missing `%s` (present in decoders.json)" % pid)
+    for pid in sorted(set(rows) & set(truth)):
+        lineno, r = rows[pid]
+        t = truth[pid]
+        checks = (
+            ("version", t["version"], r["ver"]),
+            ("ext count", str(len(t["formats"].split(";"))), r["exts"]),
+            ("released", t["released"], r["date"]),
+            ("gitee URL", t["gitee"], r["gitee"]),
+            ("github URL", t["github"], r["github"]),
+        )
+        for label, expect, actual in checks:
+            if expect != actual:
+                out.append("README.md#L%d %s: %s = %r, decoders.json = %r"
+                           % (lineno, pid, label, actual, expect))
+    return out
+
+
 def main():
     anchors, skipped = drifting_anchors()
     problems = (missing_docs() + broken_links() + anchors
                 + invisible_bytes() + non_ascii_scripts()
-                + doc_budget() + stale_refs() + manifest_coverage())
+                + doc_budget() + stale_refs() + manifest_coverage()
+                + facade_table_drift())
     for line in problems:
         print("MISS %s" % line)
     plugs = decoders()

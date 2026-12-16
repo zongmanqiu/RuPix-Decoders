@@ -210,10 +210,10 @@
   `gitee` 推导（`derive_github_url`：**主机名与 owner 一起换**——Gitee `qiuzongman` /
   GitHub `zongmanqiu` 不是同一用户名），可用 `--set-github-url` 覆盖。GitHub 侧也要上传
   同一批 release；资产由人工上传，本地不做网络校验。缺 `gitee` 的项在收尾
-  列成 `MISSING gitee`，`released` 也随之为空。★ 根 `README.md` 的八档门面表（版本 /
-  后缀数 / ZIP 大小 / 日期 / 两列下载地址）**无门禁守**，改清单后**同一次改动内**必须
-  手工对齐（先例：m203 重包后整表 ZIP 大小停在旧值，检查轮 2 才发现；给
-  `check_docs.py` 补门面判等已列入检查报告待办）。
+  列成 `MISSING gitee`，`released` 也随之为空。★ 根 `README.md` 的八档门面表已由
+  `check_docs.py` **门面判等守**（m407）：id 集合 / 版本 / 后缀数 / 日期 / 两列下载地址逐格
+  比对 `decoders.json`，漂移即红。ZIP 大小例外（约值、无本地正本，不判）。先例：m203
+  重包后整表停在旧值两个月无人拦——补闸后此类漂移当场报红。
 - ★ 源码、清单、tag **只推 Gitee**（GitHub 是自动镜像，不手推）；release 附件与说明
   Gitee / GitHub 两边分别上传。分工见根 `开发指南.md` §四.9（本节不复述）。
 - **发布清单 = `workspace/decoders/` 下的目录，别的不算**：`build.ps1` 按
