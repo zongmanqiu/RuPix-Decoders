@@ -14,17 +14,18 @@
 
 | DLL | 版本 | 认领后缀 | ZIP 大小 | 发行日期 | Gitee | GitHub |
 |---|---:|---:|---:|---:|---|---|
-| `common` | 0.2.8 | 24 | 0.95 MB | 2026-11-25 | [下载](https://gitee.com/qiuzongman/RuPix-Decoders/releases/download/common_0.2.8/common_0.2.8.zip) | [下载](https://github.com/zongmanqiu/RuPix-Decoders/releases/download/common_0.2.8/common_0.2.8.zip) |
-| `modern` | 0.3.5 | 9 | 2.90 MB | 2026-11-25 | [下载](https://gitee.com/qiuzongman/RuPix-Decoders/releases/download/modern_0.3.5/modern_0.3.5.zip) | [下载](https://github.com/zongmanqiu/RuPix-Decoders/releases/download/modern_0.3.5/modern_0.3.5.zip) |
-| `raw` | 0.5.5 | 40 | 3.85 MB | 2026-11-25 | [下载](https://gitee.com/qiuzongman/RuPix-Decoders/releases/download/raw_0.5.5/raw_0.5.5.zip) | [下载](https://github.com/zongmanqiu/RuPix-Decoders/releases/download/raw_0.5.5/raw_0.5.5.zip) |
-| `pro` | 0.4.4 | 16 | 0.76 MB | 2026-11-25 | [下载](https://gitee.com/qiuzongman/RuPix-Decoders/releases/download/pro_0.4.4/pro_0.4.4.zip) | [下载](https://github.com/zongmanqiu/RuPix-Decoders/releases/download/pro_0.4.4/pro_0.4.4.zip) |
-| `classic` | 0.1.1 | 20 | 0.37 MB | 2026-11-25 | [下载](https://gitee.com/qiuzongman/RuPix-Decoders/releases/download/classic_0.1.1/classic_0.1.1.zip) | [下载](https://github.com/zongmanqiu/RuPix-Decoders/releases/download/classic_0.1.1/classic_0.1.1.zip) |
-| `texture` | 0.1.1 | 8 | 1.07 MB | 2026-11-25 | [下载](https://gitee.com/qiuzongman/RuPix-Decoders/releases/download/texture_0.1.1/texture_0.1.1.zip) | [下载](https://github.com/zongmanqiu/RuPix-Decoders/releases/download/texture_0.1.1/texture_0.1.1.zip) |
-| `doc` | 0.2.3 | 30 | 12.57 MB | 2026-11-04 | [下载](https://gitee.com/qiuzongman/RuPix-Decoders/releases/download/doc_0.2.3/doc_0.2.3.zip) | [下载](https://github.com/zongmanqiu/RuPix-Decoders/releases/download/doc_0.2.3/doc_0.2.3.zip) |
-| `doc-legacy` | 0.2.0 | 5 | 14.91 MB | 2026-11-01 | [下载](https://gitee.com/qiuzongman/RuPix-Decoders/releases/download/doc-legacy_0.2.0/doc-legacy_0.2.0.zip) | [下载](https://github.com/zongmanqiu/RuPix-Decoders/releases/download/doc-legacy_0.2.0/doc-legacy_0.2.0.zip) |
+| `common` | 0.2.8 | 24 | 0.72 MB | 2026-11-25 | [下载](https://gitee.com/qiuzongman/RuPix-Decoders/releases/download/common_0.2.8/common_0.2.8.zip) | [下载](https://github.com/zongmanqiu/RuPix-Decoders/releases/download/common_0.2.8/common_0.2.8.zip) |
+| `modern` | 0.3.5 | 9 | 2.28 MB | 2026-11-25 | [下载](https://gitee.com/qiuzongman/RuPix-Decoders/releases/download/modern_0.3.5/modern_0.3.5.zip) | [下载](https://github.com/zongmanqiu/RuPix-Decoders/releases/download/modern_0.3.5/modern_0.3.5.zip) |
+| `raw` | 0.5.6 | 40 | 2.73 MB | 2026-12-16 | [下载](https://gitee.com/qiuzongman/RuPix-Decoders/releases/download/raw_0.5.6/raw_0.5.6.zip) | [下载](https://github.com/zongmanqiu/RuPix-Decoders/releases/download/raw_0.5.6/raw_0.5.6.zip) |
+| `pro` | 0.4.4 | 16 | 0.63 MB | 2026-11-25 | [下载](https://gitee.com/qiuzongman/RuPix-Decoders/releases/download/pro_0.4.4/pro_0.4.4.zip) | [下载](https://github.com/zongmanqiu/RuPix-Decoders/releases/download/pro_0.4.4/pro_0.4.4.zip) |
+| `classic` | 0.1.1 | 20 | 0.32 MB | 2026-11-25 | [下载](https://gitee.com/qiuzongman/RuPix-Decoders/releases/download/classic_0.1.1/classic_0.1.1.zip) | [下载](https://github.com/zongmanqiu/RuPix-Decoders/releases/download/classic_0.1.1/classic_0.1.1.zip) |
+| `texture` | 0.1.1 | 8 | 0.84 MB | 2026-11-25 | [下载](https://gitee.com/qiuzongman/RuPix-Decoders/releases/download/texture_0.1.1/texture_0.1.1.zip) | [下载](https://github.com/zongmanqiu/RuPix-Decoders/releases/download/texture_0.1.1/texture_0.1.1.zip) |
+| `doc` | 0.2.3 | 30 | 10.53 MB | 2026-11-04 | [下载](https://gitee.com/qiuzongman/RuPix-Decoders/releases/download/doc_0.2.3/doc_0.2.3.zip) | [下载](https://github.com/zongmanqiu/RuPix-Decoders/releases/download/doc_0.2.3/doc_0.2.3.zip) |
+| `doc-legacy` | 0.2.0 | 5 | 10.58 MB | 2026-11-01 | [下载](https://gitee.com/qiuzongman/RuPix-Decoders/releases/download/doc-legacy_0.2.0/doc-legacy_0.2.0.zip) | [下载](https://github.com/zongmanqiu/RuPix-Decoders/releases/download/doc-legacy_0.2.0/doc-legacy_0.2.0.zip) |
 
-表中 ZIP 大小为约值（1 MB = 1024² B，两位小数），版本与发行日期以
+表中 ZIP 大小为约值（1 MB = 1024² B，两位小数，按 m203 LZMA 重包实测字节取），版本与发行日期以
 [`decoders.json`](decoders.json) 为准；字段与宿主消费见 [`docs/catalog.md`](docs/catalog.md)。
+★ 本表**无门禁守**（`check_docs.py` 不判 README 门面表）——2026-12-16 检查轮 2 发现整列停在 m203 重包前的旧字节；改清单后**同一次改动内**必须手工对齐本表，或给 `check_docs.py` 补门面判等。
 ABI 冻结 **v6**（v5 兼容：区间收载），旧 DLL 无需重编或重传。
 
 ## 仓库结构

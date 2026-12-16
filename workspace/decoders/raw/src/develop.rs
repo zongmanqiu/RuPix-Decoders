@@ -171,7 +171,12 @@ pub fn develop_in(
         let base = ((ly + oy) * ew + ox) * 3;
         let src = &linear[base..base + f.w * 3];
         let dst = &mut out[ly * f.w * 4..(ly + 1) * f.w * 4];
-        for (s3, d4) in src.as_chunks::<3>().0.iter().zip(dst.as_chunks_mut::<4>().0.iter_mut()) {
+        for (s3, d4) in src
+            .as_chunks::<3>()
+            .0
+            .iter()
+            .zip(dst.as_chunks_mut::<4>().0.iter_mut())
+        {
             let lin = mul3(&cam_to_srgb, [s3[0], s3[1], s3[2]]);
             d4[0] = gamma.encode(lin[0] * exposure);
             d4[1] = gamma.encode(lin[1] * exposure);

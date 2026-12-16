@@ -173,7 +173,10 @@
   `common` / `modern` / `raw` 在 `workspace/` 下跑 `cargo build --release -p rupix-<id>`，
   `pro` 在 `workspace/decoders/pro/` 下跑 `cargo build --release -p rupix-pro`；
   测试把 `build` 换成 `test -- --test-threads=1`。`build.ps1` 只在用户明确要求全量发版时用。
-  单档构建后只替换 `.build/decoders/<id>_<ver>.dll` 并只重打该档 ZIP；不要重打其他档。
+  ★ **发布替换与打 ZIP 必须用 `build.ps1` 的产物**（2026-12-16 检查轮 2 实证）：单档 `-p`
+  与全量 `--workspace` 的 feature 统一不同，同一档产物字节互不相同（raw 实测差 642 KB 量级）——
+  单档产物只做日常验证；替换 `.build/decoders/` 或打 ZIP 前先跑 `build.ps1`（增量缓存下
+  未改的档不会重链），用它的输出拷贝，否则清单 size / 线上资产与历史发布形态对不上。
 - ★ **发布 ZIP 一律由 7-Zip 生成**（2026-11-04 立 7-Zip 规矩；★ 2026-12-15 m203 方案 C
   把压缩方法从 max Deflate 改 **LZMA**）：`package_decoders.py` 调 `7z` / `7za` /
   `7zz`（或 `RUPIX_7Z` 指到可执行文件）打 `-tzip -mm=LZMA -mx=5` 的**标准 ZIP**
@@ -207,7 +210,10 @@
   `gitee` 推导（`derive_github_url`：**主机名与 owner 一起换**——Gitee `qiuzongman` /
   GitHub `zongmanqiu` 不是同一用户名），可用 `--set-github-url` 覆盖。GitHub 侧也要上传
   同一批 release；资产由人工上传，本地不做网络校验。缺 `gitee` 的项在收尾
-  列成 `MISSING gitee`，`released` 也随之为空。
+  列成 `MISSING gitee`，`released` 也随之为空。★ 根 `README.md` 的八档门面表（版本 /
+  后缀数 / ZIP 大小 / 日期 / 两列下载地址）**无门禁守**，改清单后**同一次改动内**必须
+  手工对齐（先例：m203 重包后整表 ZIP 大小停在旧值，检查轮 2 才发现；给
+  `check_docs.py` 补门面判等已列入检查报告待办）。
 - ★ 源码、清单、tag **只推 Gitee**（GitHub 是自动镜像，不手推）；release 附件与说明
   Gitee / GitHub 两边分别上传。分工见根 `开发指南.md` §四.9（本节不复述）。
 - **发布清单 = `workspace/decoders/` 下的目录，别的不算**：`build.ps1` 按
