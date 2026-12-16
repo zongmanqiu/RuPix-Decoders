@@ -3,7 +3,7 @@
 > 只记 DLL 对外可见的变化。ABI 版本史见 `解码器开发规范.md` §九。
 > 本档是 tier + 引擎：显影链在 `workspace/decoders/raw/src/lib.rs`，不在单库。
 
-## 0.5.6 — 2026-12-15 — abi 6
+## 0.5.6 — 2026-12-16 — abi 6
 
 - **依赖供应链**：`flashraw`（X3F fallback 腿）从 crates.io version 依赖改为
   **vendored path 依赖**——上游 0.1.1 全家（根包 + core/codecs/camera-db/formats）

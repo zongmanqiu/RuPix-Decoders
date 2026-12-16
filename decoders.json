@@ -47,13 +47,13 @@
     "version": "0.5.6",
     "abi": 6,
     "size": 11424768,
-    "released": "",
+    "released": "2026-12-16",
     "desc": "相机 RAW 与裸像素/YUV 数据",
     "formats": "3fr;ari;arw;cr2;cr3;crm;crw;dcr;dcs;dng;erf;fff;iiq;kdc;mef;mos;mrw;nef;nrw;orf;ori;pef;qtk;raf;raw;rw2;rwl;srw;x3f;rgb;rgba;gray;gry;bgra;yuv;i420;yv12;nv12;yuy2;uyvy",
     "author": "RuPix",
     "license": "AGPL-3.0",
-    "gitee": "",
-    "github": ""
+    "gitee": "https://gitee.com/qiuzongman/RuPix-Decoders/releases/download/raw_0.5.6/raw_0.5.6.zip",
+    "github": "https://github.com/zongmanqiu/RuPix-Decoders/releases/download/raw_0.5.6/raw_0.5.6.zip"
   },
   {
     "id": "doc",
