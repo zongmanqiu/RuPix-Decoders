@@ -44,6 +44,16 @@ function Initialize-RuPixToolchain {
     # .cargo\config.toml in this workspace (all of them set +crt-static), so that
     # flag is repeated here - same trap as main\build\size_map.py documents.
     # Only set when absent: a caller can always override.
+    # --- 1b-pre. known-folder env repair (m411) ---
+    # Same failure family as main\build\_common.bat: this box (sandbox/CI shells)
+    # can lack SystemDrive / ProgramData entirely, so children expand known-folder
+    # strings like "%ProgramData%" into LITERAL paths and anything creating a cache
+    # under Common AppData mkdirs a "%SystemDrive%\ProgramData\..." tree relative to
+    # the CWD (observed under main\ three times; SHGetFolderPath proven 0x80070003
+    # with a healthy-env control, see .plan/m411 ledger). Derive both from SystemRoot
+    # (always present) BEFORE the USERPROFILE fallback below uses $env:SystemDrive.
+    if (-not $env:SystemDrive -and $env:SystemRoot) { $env:SystemDrive = $env:SystemRoot.Substring(0, 2) }
+    if (-not $env:ProgramData -and $env:SystemDrive) { $env:ProgramData = "$env:SystemDrive\ProgramData" }
     if (-not $env:USERPROFILE) { $env:USERPROFILE = "$env:SystemDrive\Users\$env:USERNAME" }
     if (-not $env:RUSTFLAGS) {
         $repoRoot = Split-Path (Split-Path $PSScriptRoot -Parent) -Parent
