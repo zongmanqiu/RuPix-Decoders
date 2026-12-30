@@ -14,6 +14,20 @@
     "github": "https://github.com/zongmanqiu/RuPix-Decoders/releases/download/common_0.2.8/common_0.2.8.zip"
   },
   {
+    "id": "common",
+    "name": "Common Raster Set",
+    "version": "0.2.9",
+    "abi": 6,
+    "size": 2324480,
+    "released": "2026-12-30",
+    "desc": "常见位图合集：照片、截图、图标与 macOS 图标",
+    "formats": "jpg;jpeg;jpe;jfif;jif;jfi;exif;jps;mpo;png;apng;gif;tif;tiff;webp;bmp;dib;rle;ico;icon;cur;ani;tga;icns",
+    "author": "RuPix",
+    "license": "AGPL-3.0",
+    "gitee": "https://gitee.com/qiuzongman/RuPix-Decoders/releases/download/common_0.2.9/common_0.2.9.zip",
+    "github": "https://github.com/zongmanqiu/RuPix-Decoders/releases/download/common_0.2.9/common_0.2.9.zip"
+  },
+  {
     "id": "modern",
     "name": "Modern Formats (HEIC/AVIF/JXL/JNG)",
     "version": "0.3.5",
@@ -40,6 +54,20 @@
     "license": "AGPL-3.0",
     "gitee": "https://gitee.com/qiuzongman/RuPix-Decoders/releases/download/pro_0.4.4/pro_0.4.4.zip",
     "github": "https://github.com/zongmanqiu/RuPix-Decoders/releases/download/pro_0.4.4/pro_0.4.4.zip"
+  },
+  {
+    "id": "pro",
+    "name": "Professional Formats",
+    "version": "0.4.5",
+    "abi": 6,
+    "size": 2027520,
+    "released": "2026-12-30",
+    "desc": "专业格式：创作、HDR 与工程格式",
+    "formats": "jp2;j2k;j2c;jpc;jpx;jpf;jpt;jxr;wdp;hdp;exr;xcf;ase;aseprite;psd;hdr",
+    "author": "RuPix",
+    "license": "AGPL-3.0",
+    "gitee": "https://gitee.com/qiuzongman/RuPix-Decoders/releases/download/pro_0.4.5/pro_0.4.5.zip",
+    "github": "https://github.com/zongmanqiu/RuPix-Decoders/releases/download/pro_0.4.5/pro_0.4.5.zip"
   },
   {
     "id": "raw",
@@ -82,6 +110,20 @@
     "license": "AGPL-3.0",
     "gitee": "https://gitee.com/qiuzongman/RuPix-Decoders/releases/download/doc-legacy_0.2.0/doc-legacy_0.2.0.zip",
     "github": "https://github.com/zongmanqiu/RuPix-Decoders/releases/download/doc-legacy_0.2.0/doc-legacy_0.2.0.zip"
+  },
+  {
+    "id": "doc-legacy",
+    "name": "Legacy Document Graphics",
+    "version": "0.2.1",
+    "abi": 6,
+    "size": 42041344,
+    "released": "2026-12-30",
+    "desc": "旧版文档矢量：CMX/CCX、WPG、ZMF、ZBR",
+    "formats": "cmx;ccx;wpg;zmf;zbr",
+    "author": "RuPix",
+    "license": "AGPL-3.0",
+    "gitee": "https://gitee.com/qiuzongman/RuPix-Decoders/releases/download/doc-legacy_0.2.1/doc-legacy_0.2.1.zip",
+    "github": "https://github.com/zongmanqiu/RuPix-Decoders/releases/download/doc-legacy_0.2.1/doc-legacy_0.2.1.zip"
   },
   {
     "id": "classic",
