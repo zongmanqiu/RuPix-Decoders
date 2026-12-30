@@ -315,7 +315,7 @@ pub fn render_impl(
         // `image` 没有内建的 DCT 缩放解码，一律解原生尺寸，由宿主按 target_w/h 缩放。
         let (rgba, frame_count, delay_ms) = if is_webp(input) {
             // WebP：先试动画解码（动图报真 count + delay）；静态 WebP 回退到快路径。
-            match webp_anim_serve(input, frame_index) {
+            match webp_anim_serve(input, frame_index, budget) {
                 Ok((w2, h2, v, delay, count)) => {
                     debug_assert!((w2, h2) == (w, h), "WebP 帧尺寸与画布不符");
                     (v, count, delay)
@@ -677,37 +677,84 @@ fn decode_rgba(data: &[u8]) -> Result<Vec<u8>, ImageError> {
 /// WebP 动画解码会话：一次性解码全部帧，按 `frame_index` 取用。
 ///
 /// libwebp 的 `WebPAnimDecoder` 与 image-webp 的 `WebPDecoder` 都提供
-/// 逐帧 API，这里统一封装成 `(frames, canvas)`。两后端互斥（见 Cargo.toml
-/// 的 `webp-c` / `webp-rust` features），各自实现 `webp_anim_decode` 函数。
+/// 逐帧 API，这里统一封装成 `(frames, canvas)`。
 ///
-/// 全部帧缓存在会话里，渲染阶段按 `frame_index % N` 取帧，零重复解码。
+/// ★ 2026-12-29（kimi v1 P1-1 / P2-1）：不再一次性物化全片 RGBA。会话只保留
+/// 「含目标帧的有界滑窗」，累计解码字节硬封顶；身份指纹改为全片 FNV-1a + 逐字节核对，
+/// 首尾 32 字节相同但中段被改动的文件不会再命中旧缓存。
 struct WebpAnimSession {
     canvas: (u32, u32),
-    /// 每帧 `(RGBA 像素, duration_ms)`。duration 按 ms 存，≥10 防忙转。
-    frames: Vec<(Vec<u8>, u32)>,
-    /// 输入字节指纹（长度 + 首尾各 32 字节），用于会话池匹配。
-    fp: (u64, [u8; 32], [u8; 32]),
+    /// 滑窗内每帧 `(RGBA, duration_ms)`，对应帧号 `first_frame .. first_frame + frames.len()`。
+    frames: std::collections::VecDeque<(Vec<u8>, u32)>,
+    first_frame: u32,
+    /// 已解码帧总数（WebP 头自报），返回给宿主做帧数显示。
+    total_frames: u32,
+    /// 滑窗内 RGBA 累计字节数。
+    window_bytes: u64,
+    /// 输入字节全片指纹 + 原文，命中时逐字节核对（零碰撞）。
+    fp: u64,
+    data: Vec<u8>,
 }
 
 impl WebpAnimSession {
-    /// 取第 `idx` 帧（越界自动回绕）。返回 `(RGBA, duration_ms)`。
-    fn frame(&self, idx: u32) -> &(Vec<u8>, u32) {
-        let n = self.frames.len();
-        let i = if n == 0 { 0 } else { (idx as usize) % n };
-        &self.frames[i]
+    fn new(canvas: (u32, u32), total_frames: u32, data: &[u8]) -> Self {
+        Self {
+            canvas,
+            frames: std::collections::VecDeque::new(),
+            first_frame: 0,
+            total_frames,
+            window_bytes: 0,
+            fp: anim_fingerprint(data),
+            data: data.to_vec(),
+        }
+    }
+
+    /// 收一帧并按 `cap` 从头部淘汰旧帧；永不淘汰 `keep_from` 及其后的帧（目标帧必留）。
+    fn push_bounded(&mut self, rgba: Vec<u8>, dur_ms: u32, cap: u64, keep_from: u32) {
+        self.window_bytes += rgba.len() as u64;
+        self.frames.push_back((rgba, dur_ms));
+        while self.window_bytes > cap && self.frames.len() > 1 && self.first_frame < keep_from {
+            if let Some((old, _)) = self.frames.pop_front() {
+                self.window_bytes -= old.len() as u64;
+                self.first_frame += 1;
+            }
+        }
+    }
+
+    /// 取第 `idx` 帧；不在滑窗内时返回 `None`（调用方按需重建会话）。
+    fn frame(&self, idx: u32) -> Option<&(Vec<u8>, u32)> {
+        if idx < self.first_frame {
+            return None;
+        }
+        self.frames.get((idx - self.first_frame) as usize)
     }
 }
 
-/// 计算输入字节指纹（与 gif_anim 同款：长度 + 首尾各 32 字节）。
-fn webp_anim_fingerprint(data: &[u8]) -> (u64, [u8; 32], [u8; 32]) {
-    let n = data.len();
-    let mut head = [0u8; 32];
-    let mut tail = [0u8; 32];
-    let n32 = n.min(32);
-    head[..n32].copy_from_slice(&data[..n32]);
-    let t = &data[n.saturating_sub(32)..];
-    tail[..t.len()].copy_from_slice(t);
-    (n as u64, head, tail)
+/// 全片非加密指纹（FNV-1a 64）+ 长度，供三套动画会话共享；命中后再做全量字节比对。
+fn anim_fingerprint(data: &[u8]) -> u64 {
+    let mut h: u64 = 0xcbf2_9ce4_8422_2325 ^ (data.len() as u64);
+    for &b in data {
+        h ^= b as u64;
+        h = h.wrapping_mul(0x0000_0100_0000_01b3);
+    }
+    h
+}
+
+/// WebP 动画滑窗上限：单会话解码 RGBA 常驻不超过 128 MiB，且不超过宿主单帧预算的 8 倍，
+/// 下限保证一帧（宿主已对单帧 `bytes_needed <= budget` 放行）总能解出。
+const WEBP_ANIM_WINDOW_MAX_BYTES: u64 = 128 * 1024 * 1024;
+/// 目标帧之后多解几帧，顺序播放时避免每帧重建会话。
+const WEBP_ANIM_LOOKAHEAD: u32 = 8;
+
+fn webp_anim_window_cap(rgba_frame_bytes: usize, budget_bytes: u32) -> u64 {
+    let by_budget = if budget_bytes == 0 {
+        u64::MAX
+    } else {
+        budget_bytes as u64 * 8
+    };
+    by_budget
+        .min(WEBP_ANIM_WINDOW_MAX_BYTES)
+        .max(rgba_frame_bytes as u64)
 }
 
 // 会话池（与 gif_anim/apng_anim 同款）。★ m349 P2：改**线程本地**——宿主声明
@@ -735,9 +782,13 @@ fn webp_anim_sessions() -> std::cell::RefMut<'static, Vec<WebpAnimSession>> {
     cell.borrow_mut()
 }
 
-/// WebP 动画解码会话（libwebp 后端）。一次性解码全部帧，缓存在会话池里。
+/// WebP 动画解码会话（libwebp 后端）：只解到目标帧 + 少量前瞻，滑窗有字节上限。
 #[cfg(feature = "webp-c")]
-fn webp_anim_decode(data: &[u8]) -> Result<WebpAnimSession, i32> {
+fn webp_anim_decode(
+    data: &[u8],
+    budget_bytes: u32,
+    target_frame: u32,
+) -> Result<WebpAnimSession, i32> {
     use libwebp_sys::{WebPAnimDecoderOptions, WebPAnimInfo};
     let mut opts: WebPAnimDecoderOptions = unsafe { std::mem::zeroed() };
     unsafe { libwebp_sys::WebPAnimDecoderOptionsInit(&mut opts) };
@@ -764,53 +815,57 @@ fn webp_anim_decode(data: &[u8]) -> Result<WebpAnimSession, i32> {
     }
 
     let canvas = (info.canvas_width, info.canvas_height);
-    let n = info.frame_count as usize;
+    let n = info.frame_count;
     if n == 0 || canvas.0 == 0 || canvas.1 == 0 {
         unsafe { libwebp_sys::WebPAnimDecoderDelete(dec) };
         return Err(ERR_CORRUPT);
     }
-
-    let mut frames: Vec<(Vec<u8>, u32)> = Vec::with_capacity(n);
+    let target_frame = target_frame % n;
+    let frame_bytes = (canvas.0 as usize) * (canvas.1 as usize) * 4;
+    let cap = webp_anim_window_cap(frame_bytes, budget_bytes);
+    if frame_bytes as u64 > cap {
+        unsafe { libwebp_sys::WebPAnimDecoderDelete(dec) };
+        return Err(ERR_TOO_LARGE);
+    }
+    let mut session = WebpAnimSession::new(canvas, n, data);
+    let stop_at = target_frame.saturating_add(WEBP_ANIM_LOOKAHEAD).min(n);
     let mut prev_ts: i32 = 0;
-    for _ in 0..n {
+    for _ in 0..stop_at {
         let mut buf: *mut u8 = std::ptr::null_mut();
         let mut timestamp: i32 = 0;
         let ok = unsafe { libwebp_sys::WebPAnimDecoderGetNext(dec, &mut buf, &mut timestamp) };
         if ok == 0 || buf.is_null() {
             break;
         }
-        let n_bytes = (canvas.0 as usize) * (canvas.1 as usize) * 4;
         // buf 指向 libwebp 内部缓冲，Delete 后失效，必须 clone。
-        let rgba = unsafe { std::slice::from_raw_parts(buf, n_bytes) }.to_vec();
-        // timestamp 是累计毫秒数；duration = 相邻 timestamp 差值。
+        let rgba = unsafe { std::slice::from_raw_parts(buf, frame_bytes) }.to_vec();
         let dur_ms = if timestamp > prev_ts {
             (timestamp - prev_ts) as u32
         } else {
             0
         };
         prev_ts = timestamp;
-        frames.push((rgba, dur_ms));
+        session.push_bounded(rgba, dur_ms, cap, target_frame);
     }
 
     unsafe { libwebp_sys::WebPAnimDecoderDelete(dec) };
 
-    if frames.is_empty() {
+    if session.frame(target_frame).is_none() {
         return Err(ERR_CORRUPT);
     }
-
-    Ok(WebpAnimSession {
-        canvas,
-        frames,
-        fp: webp_anim_fingerprint(data),
-    })
+    Ok(session)
 }
 
-/// WebP 动画解码会话（image-webp 后端）。一次性解码全部帧。
+/// WebP 动画解码会话（image-webp 后端）：只解到目标帧 + 少量前瞻，滑窗有字节上限。
 ///
 /// image-webp 对 RGB 帧的 `output_buffer_size()` 返回 `w*h*3`，但宿主
 /// ABI 一律收 RGBA。`has_alpha()==false` 时逐帧把 RGB 扩成 RGBA。
 #[cfg(all(not(feature = "webp-c"), feature = "webp-rust"))]
-fn webp_anim_decode(data: &[u8]) -> Result<WebpAnimSession, i32> {
+fn webp_anim_decode(
+    data: &[u8],
+    budget_bytes: u32,
+    target_frame: u32,
+) -> Result<WebpAnimSession, i32> {
     let mut dec =
         image_webp::WebPDecoder::new(Cursor::new(data.to_vec())).map_err(|_| ERR_CORRUPT)?;
     if !dec.is_animated() {
@@ -822,72 +877,89 @@ fn webp_anim_decode(data: &[u8]) -> Result<WebpAnimSession, i32> {
     }
     let canvas = (w, h);
     let n = dec.num_frames();
-    let has_alpha = dec.has_alpha();
-    let mut frames: Vec<(Vec<u8>, u32)> = Vec::with_capacity(n as usize);
-    for _ in 0..n {
-        let mut buf = vec![0u8; dec.output_buffer_size().unwrap_or(0)];
-        match dec.read_frame(&mut buf) {
-            Ok(dur_ms) => {
-                let rgba = if has_alpha {
-                    buf
-                } else {
-                    // RGB → RGBA：每 3 字节插一个 255 的 alpha。
-                    let mut out = vec![0u8; buf.len() / 3 * 4];
-                    let mut j = 0;
-                    let mut i = 0;
-                    while i + 3 <= buf.len() {
-                        out[j] = buf[i];
-                        out[j + 1] = buf[i + 1];
-                        out[j + 2] = buf[i + 2];
-                        out[j + 3] = 255;
-                        i += 3;
-                        j += 4;
-                    }
-                    out
-                };
-                frames.push((rgba, dur_ms));
-            }
-            Err(_) => break,
-        }
-    }
-    if frames.is_empty() {
+    if n == 0 {
         return Err(ERR_CORRUPT);
     }
-    Ok(WebpAnimSession {
-        canvas,
-        frames,
-        fp: webp_anim_fingerprint(data),
-    })
+    let target_frame = target_frame % n;
+    let has_alpha = dec.has_alpha();
+    let frame_bytes = (w as usize) * (h as usize) * 4;
+    let cap = webp_anim_window_cap(frame_bytes, budget_bytes);
+    if frame_bytes as u64 > cap {
+        return Err(ERR_TOO_LARGE);
+    }
+    let mut session = WebpAnimSession::new(canvas, n, data);
+    let stop_at = target_frame.saturating_add(WEBP_ANIM_LOOKAHEAD).min(n);
+    for _ in 0..stop_at {
+        let mut buf = vec![0u8; dec.output_buffer_size().unwrap_or(0)];
+        let dur_ms = match dec.read_frame(&mut buf) {
+            Ok(d) => d,
+            Err(_) => break,
+        };
+        let rgba = if has_alpha {
+            buf
+        } else {
+            // RGB → RGBA：每 3 字节插一个 255 的 alpha。
+            let mut out = vec![0u8; buf.len() / 3 * 4];
+            let mut j = 0;
+            let mut i = 0;
+            while i + 3 <= buf.len() {
+                out[j] = buf[i];
+                out[j + 1] = buf[i + 1];
+                out[j + 2] = buf[i + 2];
+                out[j + 3] = 255;
+                i += 3;
+                j += 4;
+            }
+            out
+        };
+        session.push_bounded(rgba, dur_ms, cap, target_frame);
+    }
+    if session.frame(target_frame).is_none() {
+        return Err(ERR_CORRUPT);
+    }
+    Ok(session)
 }
 
-/// 查询/渲染阶段共用的 WebP 动画会话查找（按输入字节指纹匹配）。
+/// 查询/渲染阶段共用的 WebP 动画会话查找（全片指纹 + 逐字节核对）。
 /// 返回 `(canvas_w, canvas_h, rgba, duration_ms, frame_count)`。
-fn webp_anim_serve(data: &[u8], frame_index: u32) -> Result<(u32, u32, Vec<u8>, u32, u32), i32> {
-    let fp = webp_anim_fingerprint(data);
+fn webp_anim_serve(
+    data: &[u8],
+    frame_index: u32,
+    budget_bytes: u32,
+) -> Result<(u32, u32, Vec<u8>, u32, u32), i32> {
+    let fp = anim_fingerprint(data);
     let mut pool = webp_anim_sessions();
 
-    // 查找匹配会话。
-    if let Some(pos) = pool.iter().position(|s| s.fp == fp) {
-        // LRU 触摸：挪到队首。
+    let hit = pool.iter().position(|s| s.fp == fp && s.data == data);
+    if let Some(pos) = hit {
         let s = pool.remove(pos);
         pool.insert(0, s);
     } else {
-        let session = webp_anim_decode(data)?;
+        let session = webp_anim_decode(data, budget_bytes, frame_index)?;
         if pool.len() >= 2 {
             pool.pop();
         }
         pool.insert(0, session);
     }
 
+    // 回退到滑窗之外的旧帧或越界回绕帧时重建会话，以目标帧为窗口下界。
+    let target = if pool[0].total_frames > 0 {
+        frame_index % pool[0].total_frames
+    } else {
+        frame_index
+    };
+    if pool[0].frame(target).is_none() {
+        let session = webp_anim_decode(data, budget_bytes, target)?;
+        pool.pop();
+        pool.insert(0, session);
+    }
+
     let s = &pool[0];
-    let (rgba, dur) = s.frame(frame_index);
-    Ok((
-        s.canvas.0,
-        s.canvas.1,
-        rgba.clone(),
-        *dur,
-        s.frames.len() as u32,
-    ))
+    let (rgba, dur) = match s.frame(target) {
+        Some(v) => v,
+        None => return Err(ERR_TOO_LARGE),
+    };
+    Ok((s.canvas.0, s.canvas.1, rgba.clone(), *dur, s.total_frames))
 }
 
 /// WebP 动画轻量查询（libwebp 后端）：只读头不解码，返回 `(Some(count), delay_ms)` 或 `(None, 0)`。
@@ -1011,9 +1083,7 @@ mod gif_anim {
     /// GIF 的 disposal 合成天然串行（第 N 帧必须顺序解完 0..N），
     /// 随机访问只能重建解码器快进。
     struct Session {
-        len: u64,
-        head: [u8; 32],
-        tail: [u8; 32],
+        fp: u64,
         data: Vec<u8>,
         canvas: (u32, u32),
         next_index: u32,
@@ -1031,26 +1101,13 @@ mod gif_anim {
     unsafe impl Send for Session {}
 
     impl Session {
-        fn fingerprint(data: &[u8]) -> (u64, [u8; 32], [u8; 32]) {
-            let n = data.len();
-            let mut head = [0u8; 32];
-            let mut tail = [0u8; 32];
-            let n32 = n.min(32);
-            head[..n32].copy_from_slice(&data[..n32]);
-            let t = &data[n.saturating_sub(32)..];
-            tail[..t.len()].copy_from_slice(t);
-            (n as u64, head, tail)
-        }
-
         fn new(data: &[u8]) -> Result<Self, ImageError> {
             let dec = open(data)?;
             let canvas = image::ImageDecoder::dimensions(&dec);
             let iter = image::AnimationDecoder::into_frames(dec);
-            let (len, head, tail) = Self::fingerprint(data);
+            let fp = anim_fingerprint(data);
             Ok(Self {
-                len,
-                head,
-                tail,
+                fp,
                 data: data.to_vec(),
                 canvas,
                 next_index: 0,
@@ -1061,8 +1118,7 @@ mod gif_anim {
         }
 
         fn matches(&self, data: &[u8]) -> bool {
-            let fp = Self::fingerprint(data);
-            self.len == fp.0 && self.head == fp.1 && self.tail == fp.2
+            self.fp == anim_fingerprint(data) && self.data == data
         }
     }
 
@@ -1275,9 +1331,7 @@ mod apng_anim {
 
     /// 一个 APNG 的解码会话：迭代器游标是唯一划算的缓存粒度，与 GIF 同理。
     struct Session {
-        len: u64,
-        head: [u8; 32],
-        tail: [u8; 32],
+        fp: u64,
         data: Vec<u8>,
         canvas: (u32, u32),
         next_index: u32,
@@ -1294,27 +1348,14 @@ mod apng_anim {
     unsafe impl Send for Session {}
 
     impl Session {
-        fn fingerprint(data: &[u8]) -> (u64, [u8; 32], [u8; 32]) {
-            let n = data.len();
-            let mut head = [0u8; 32];
-            let mut tail = [0u8; 32];
-            let n32 = n.min(32);
-            head[..n32].copy_from_slice(&data[..n32]);
-            let t = &data[n.saturating_sub(32)..];
-            tail[..t.len()].copy_from_slice(t);
-            (n as u64, head, tail)
-        }
-
         fn new(data: &[u8]) -> Result<Self, ImageError> {
             let dec = open(data)?;
             let canvas = png_dimensions(data)
                 .ok_or_else(|| ImageError::IoError(std::io::ErrorKind::InvalidData.into()))?;
             let iter = image::AnimationDecoder::into_frames(dec);
-            let (len, head, tail) = Self::fingerprint(data);
+            let fp = anim_fingerprint(data);
             Ok(Self {
-                len,
-                head,
-                tail,
+                fp,
                 data: data.to_vec(),
                 canvas,
                 next_index: 0,
@@ -1325,8 +1366,7 @@ mod apng_anim {
         }
 
         fn matches(&self, data: &[u8]) -> bool {
-            let fp = Self::fingerprint(data);
-            self.len == fp.0 && self.head == fp.1 && self.tail == fp.2
+            self.fp == anim_fingerprint(data) && self.data == data
         }
     }
 
@@ -1571,6 +1611,27 @@ mod ani_anim {
         )
     }
 
+    /// 只读内嵌 ICO / PNG 头拿尺寸，不分配像素缓冲（P2-7：先验尺寸再解码）。
+    pub(super) fn icon_dimensions(bytes: &[u8]) -> Option<(u32, u32)> {
+        // 内嵌 PNG：IHDR 位于签名 8 字节 + 长度 4 + "IHDR" 4 之后。
+        if bytes.starts_with(b"\x89PNG\r\n\x1a\n") {
+            let wh = bytes.get(16..24)?;
+            let w = u32::from_be_bytes([wh[0], wh[1], wh[2], wh[3]]);
+            let h = u32::from_be_bytes([wh[4], wh[5], wh[6], wh[7]]);
+            return (w > 0 && h > 0).then_some((w, h));
+        }
+        // ICO：ICONDIR 6 字节 + 首个 ICONDIRENTRY 的宽/高各 1 字节（0 表示 256）。
+        if bytes.len() < 8 || bytes[2] != 1 {
+            return None;
+        }
+        let (bw, bh) = (bytes[6] as u32, bytes[7] as u32);
+        let (w, h) = (
+            if bw == 0 { 256 } else { bw },
+            if bh == 0 { 256 } else { bh },
+        );
+        (w > 0 && h > 0).then_some((w, h))
+    }
+
     fn parse(data: &[u8]) -> Result<Ani, i32> {
         if !is_ani(data) {
             return Err(ERR_UNRECOGNIZED);
@@ -1667,7 +1728,12 @@ mod ani_anim {
         let ani = parse(data)?;
         let index = frame_index as usize % ani.count as usize;
         let (off, len) = ani.frames[index];
-        let image = decode_icon(&data[off..off + len]).map_err(|_| ERR_CORRUPT)?;
+        let frame = &data[off..off + len];
+        // 先验目标帧头尺寸，确认等于首帧画布再解像素（否则大帧绕过按首帧算的预算闸）。
+        if icon_dimensions(frame) != Some((ani.width, ani.height)) {
+            return Err(ERR_CORRUPT);
+        }
+        let image = decode_icon(frame).map_err(|_| ERR_CORRUPT)?;
         let (w, h) = image.dimensions();
         if (w, h) != (ani.width, ani.height) {
             return Err(ERR_CORRUPT);
@@ -3075,5 +3141,45 @@ mod tests {
         assert_eq!(info2.frame_count, 2);
         assert_eq!(info2.frame_delay_ms, 66);
         assert_eq!(px2, px);
+    }
+
+    #[test]
+    fn ani_icon_dimensions_check_header_without_pixels() {
+        let png = encode(image::ImageFormat::Png);
+        assert_eq!(ani_anim::icon_dimensions(&png), Some((4, 3)));
+        let icon = ico_frame(1, &png);
+        assert_eq!(ani_anim::icon_dimensions(&icon), Some((4, 3)));
+        assert_eq!(ani_anim::icon_dimensions(&[]), None);
+    }
+
+    /// 首尾 32 字节与总长相同、仅中段被改动时，动画会话指纹必须不同（P2-1）。
+    #[test]
+    fn anim_fingerprint_sees_middle_byte_changes() {
+        let mut a = vec![0u8; 200];
+        for (i, b) in a.iter_mut().enumerate() {
+            *b = i as u8;
+        }
+        let mut b = a.clone();
+        b[80] ^= 0x5A;
+        assert_eq!(a.len(), b.len());
+        assert_eq!(&a[..32], &b[..32]);
+        assert_eq!(&a[a.len() - 32..], &b[b.len() - 32..]);
+        assert_ne!(anim_fingerprint(&a), anim_fingerprint(&b));
+    }
+
+    /// WebP 动画会话滑窗严格受字节上限约束，不按全片帧数盲目预留（P1-1）。
+    #[test]
+    fn webp_anim_window_is_bounded() {
+        let mut s = WebpAnimSession::new((2, 2), 1000, b"fake-webp");
+        let cap = webp_anim_window_cap(16, 64); // 64*8 = 512 B ⇒ 至多 32 帧
+        for i in 0..1000u32 {
+            s.push_bounded(vec![i as u8; 16], 10, cap, 999);
+        }
+        assert!(s.window_bytes <= cap);
+        assert!(s.frames.len() <= 32);
+        assert_eq!(s.first_frame + s.frames.len() as u32, 1000);
+        assert_eq!(s.total_frames, 1000);
+        assert!(s.frame(999).is_some());
+        assert!(s.frame(0).is_none(), "超窗旧帧应被淘汰");
     }
 }

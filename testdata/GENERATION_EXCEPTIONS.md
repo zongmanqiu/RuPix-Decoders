@@ -44,3 +44,39 @@
 
 这样公开语料才靠得住：每个发布文件要么是生成的，要么有可再分发的来源；
 每条例外都写明理由。
+
+## 2026-12-29 补全登记（F-07：认领全集与生成器口径对齐）
+
+本节补全 `claims.tsv` 认领、但合成语料生成器没有 `fmt_<ext>.py` 写入器的其余后缀。
+与上方 `.crm` / `.qtk` 同口径：RuPix 保留解码支持，公开语料不拿 0 字节或改名文件充数；
+对应机器镜像在 `corpus/registry.py::GENERATION_EXCEPTIONS`，两边逐项一致。
+
+### camera-vendor RAW / BMFF container
+
+- **后缀：** .3fr .ari .arw .cr2 .cr3 .crm .crw .dcr .dcs .dng .erf .fff .iiq .kdc .mef .mos .mrw .nef .nrw .orf .ori .pef .qtk .raf .raw .rw2 .rwl .srw .x3f
+- **为什么不生成：** Vendor-specific RAW/BMFF container; no CC0/publicly redistributable synthetic writer or sample.
+
+### vector / document / page format
+
+- **后缀：** .ai .dxf .dwg .dwt .emf .emz .eps .oxps .pdf .ps .ps1 .ps2 .ps3 .wmz .wmf .xps
+- **为什么不生成：** Document/vector page format outside the synthetic raster corpus; public golden samples are used for decoder tests instead.
+
+### CAD / plotter vector language
+
+- **后缀：** .hg .hgl .hp .hp1 .hp2 .hpg .hpgl .hpgl2 .lbm .pct .pic .pict .plo .plt .prn
+- **为什么不生成：** Plotter/CAD command stream or legacy bitmap, not a raster pixel format; no synthetic writer.
+
+### compressed / proprietary GPU texture
+
+- **后缀：** .astc .basis .blp .ktx2 .pvr .vtf
+- **为什么不生成：** Block-compressed or engine-proprietary texture container; requires an external GPU texture encoder.
+
+### legacy graphics / metafile
+
+- **后缀：** .bw .ccx .cmx .gl2 .iff .ilbm .iris .sgi .wpg .xpm .zbr .zmf
+- **为什么不生成：** Legacy metafile, palette bitmap or nibbled preview format; no synthetic writer in this tree.
+
+### other niche format
+
+- **后缀：** .ase .aseprite .xcf
+- **为什么不生成：** Layered sprite container with an undocumented/partial writer; no synthetic writer in this tree.

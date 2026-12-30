@@ -75,10 +75,12 @@ rupix_abi::export_caps!(rupix_abi::CAP_FULL);
 
 const BIT_DEPTH_8: u32 = 8;
 
-/// 解码上限：64 兆像素。RGBA8 输出 ≈ 256 MiB，**float 中间缓冲是 12 B/px
-/// ≈ 768 MiB**（`read_image` 要一整块 w*h*12 才肯写）。宿主 `budget_bytes`
-/// 按输出尺寸先行拦截，这一条是畸形头的最后一道闸。
+/// 解码上限：64 兆像素。**峰值内存 = RGBA8 输出 4 B/px + `read_image` 所需的
+/// `Rgb32F` 中间缓冲 12 B/px = 16 B/px**（`read_image` 要一整块 w*h*12 才肯写）。
+/// 宿主 `budget_bytes` 按峰值核算先行拦截，这一条是畸形头的最后一道闸。
 const MAX_PIXELS: u64 = 64 * 1024 * 1024;
+/// 4 B/px 输出 + 12 B/px 浮点中间缓冲；两者同时在内存里，预算闸必须按峰值算。
+const PEAK_BPP: u64 = 16;
 
 /// Radiance 签名。stb 的 `stbi__hdr_test` 逐字：两种都认，带换行。
 /// image 严查模式只认前者（`SIGNATURE = b"#?RADIANCE"`），后者走非严查构造
@@ -194,12 +196,14 @@ pub fn render_impl(
             return ERR_TOO_LARGE;
         }
         let bytes_needed = npixels * 4;
+        // 预算按峰值（输出 + 12 B/px 浮点中间缓冲）核算，避免 4 倍超预算分配。
+        let peak_bytes = npixels * PEAK_BPP;
         let budget: u32 = if req.is_null() {
             0
         } else {
             unsafe { (*req).budget_bytes }
         };
-        if budget != 0 && bytes_needed > budget as u64 {
+        if budget != 0 && peak_bytes > budget as u64 {
             set_last_error("图片太大，超出宿主给的内存预算");
             return ERR_TOO_LARGE;
         }
@@ -219,8 +223,7 @@ pub fn render_impl(
         }
 
         // ── 阶段 2：真解码。────────────────────────────────────────────
-        // float 中间缓冲：w*h*12。两道尺寸闸都在它之前，所以这里只会为
-        // "我们确认解得起"的图分内存。
+        // float 中间缓冲：w*h*12；峰值已由上方 PEAK_BPP 闸按预算拦住。
         let dec = match kind {
             Kind::Radiance => HdrDecoder::new(Cursor::new(input)),
             Kind::OldRadiance => HdrDecoder::new_nonstrict(Cursor::new(input)),
@@ -684,6 +687,23 @@ mod tests {
                 hdr.as_ptr(),
                 hdr.len(),
                 &r,
+                std::ptr::null_mut(),
+                0,
+                &mut info,
+                std::ptr::null()
+            ),
+            ERR_TOO_LARGE
+        );
+        // 峰值 2x2x16 = 64：仅够输出 16 B 的预算也必须拦住（P2-6）。
+        let r_peak = IvRenderReq {
+            budget_bytes: 40,
+            ..req()
+        };
+        assert_eq!(
+            iv_render(
+                hdr.as_ptr(),
+                hdr.len(),
+                &r_peak,
                 std::ptr::null_mut(),
                 0,
                 &mut info,

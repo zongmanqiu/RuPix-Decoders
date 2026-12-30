@@ -355,4 +355,34 @@ mod tests {
         let data = b"x";
         assert_eq!(probe_impl(data.as_ptr(), data.len(), c"pdf".as_ptr()), 0);
     }
+
+    /// 畸形字节走完 C++ shim 的 probe / svg 路径，不得让异常穿越 extern "C" 边界。
+    #[test]
+    fn malformed_legacy_bytes_never_crash_shim() {
+        for ext in [c"cmx", c"ccx", c"wpg", c"zmf", c"zbr"] {
+            let mut data = vec![0u8; 4096];
+            for (i, b) in data.iter_mut().enumerate() {
+                *b = (i.wrapping_mul(37).wrapping_add(11)) as u8;
+            }
+            let score = probe_impl(data.as_ptr(), data.len(), ext.as_ptr());
+            assert!(score == 0 || score == 100, "probe score out of range");
+            let mut info: IvRenderOut = unsafe { std::mem::zeroed() };
+            let code = render_impl(
+                data.as_ptr(),
+                data.len(),
+                std::ptr::null(),
+                std::ptr::null_mut(),
+                0,
+                &mut info,
+                ext.as_ptr(),
+            );
+            assert!(
+                code == ERR_OK || code == ERR_CORRUPT || code == ERR_UNRECOGNIZED,
+                "unexpected render code {code}"
+            );
+            if code != ERR_OK {
+                assert_eq!(info.actual_w, 0, "failed render must not report pixels");
+            }
+        }
+    }
 }

@@ -107,6 +107,13 @@ try {
         Write-Host "[ERROR] testdata/make_samples.py --check failed - every claims.tsv suffix must be generated or explicitly skipped"
         exit 1
     }
+    # F-07: the corpus registry/exception unittest is a separate contract from
+    # make_samples.py --check; without this step its red gate was invisible.
+    $code = Invoke-Native { py -3 -B -m unittest discover -s ..\testdata\tests }
+    if ($code -ne 0) {
+        Write-Host "[ERROR] testdata/tests unittest failed - registry/exception/generator drift"
+        exit 1
+    }
 } finally {
     Pop-Location
 }

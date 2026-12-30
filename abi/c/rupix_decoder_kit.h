@@ -130,8 +130,8 @@
 /* Decoder self-description (iv_decoder_info). All pointers are to static
  * read-only NUL-terminated byte strings owned by the decoder. */
 typedef struct RupixDecoderInfo {
-    const char* id;           /* unique id: lowercase letters/digits/hyphen, e.g. "stb" */
-    const char* display_name; /* e.g. "STB Image" */
+    const char* id;           /* unique id: lowercase letters/digits/hyphen, e.g. "qoi" */
+    const char* display_name; /* e.g. "QOI" */
     uint32_t    abi_version;  /* must equal RUPIX_ABI_VERSION */
     const char* extensions;   /* semicolon-separated lowercase suffixes, no dot: "bmp;tga" */
     int32_t     is_vector;    /* 0 = bitmap */
@@ -162,7 +162,7 @@ typedef struct RupixRenderReq {
     uint32_t target_w;      /* 0 = natural size */
     uint32_t target_h;
     uint32_t budget_bytes;  /* pixel budget cap, 0 = unlimited */
-    uint32_t flags;         /* bit 2 = RUPIX_REQ_ALLOW_SCALED; bits 1/2 reserved */
+    uint32_t flags;         /* value 4 (bit 2) = RUPIX_REQ_ALLOW_SCALED; bits 0/1 (values 1/2) reserved */
     uint32_t frame_index;   /* animation frame, 0-based (static: always 0) */
     uint32_t page_index;    /* page/sub-image, 0-based */
 } RupixRenderReq;
@@ -189,6 +189,40 @@ RUPIX_STATIC_ASSERT(sizeof(RupixMetadata) == 24, "RupixMetadata layout drift (se
 RUPIX_STATIC_ASSERT(sizeof(RupixMetadataField) == 16, "RupixMetadataField layout drift (see abi/src/lib.rs)");
 RUPIX_STATIC_ASSERT(sizeof(RupixRenderReq) == 24, "RupixRenderReq layout drift (see abi/src/lib.rs)");
 RUPIX_STATIC_ASSERT(sizeof(RupixRenderOut) == 48, "RupixRenderOut layout drift (see abi/src/lib.rs)");
+
+/* Field offsets pin ordering as well as size: same-sized fields swapped would
+ * still pass the sizeof checks above. Compare against abi/src/lib.rs. */
+RUPIX_STATIC_ASSERT(offsetof(RupixDecoderInfo, id) == 0, "RupixDecoderInfo.id offset drift");
+RUPIX_STATIC_ASSERT(offsetof(RupixDecoderInfo, display_name) == 8, "RupixDecoderInfo.display_name offset drift");
+RUPIX_STATIC_ASSERT(offsetof(RupixDecoderInfo, abi_version) == 16, "RupixDecoderInfo.abi_version offset drift");
+RUPIX_STATIC_ASSERT(offsetof(RupixDecoderInfo, extensions) == 24, "RupixDecoderInfo.extensions offset drift");
+RUPIX_STATIC_ASSERT(offsetof(RupixDecoderInfo, is_vector) == 32, "RupixDecoderInfo.is_vector offset drift");
+RUPIX_STATIC_ASSERT(offsetof(RupixDecoderInfo, has_alpha) == 36, "RupixDecoderInfo.has_alpha offset drift");
+RUPIX_STATIC_ASSERT(offsetof(RupixDecoderInfo, description) == 40, "RupixDecoderInfo.description offset drift");
+RUPIX_STATIC_ASSERT(offsetof(RupixMetadata, size) == 0, "RupixMetadata.size offset drift");
+RUPIX_STATIC_ASSERT(offsetof(RupixMetadata, version) == 4, "RupixMetadata.version offset drift");
+RUPIX_STATIC_ASSERT(offsetof(RupixMetadata, field_count) == 8, "RupixMetadata.field_count offset drift");
+RUPIX_STATIC_ASSERT(offsetof(RupixMetadata, reserved) == 12, "RupixMetadata.reserved offset drift");
+RUPIX_STATIC_ASSERT(offsetof(RupixMetadata, fields) == 16, "RupixMetadata.fields offset drift");
+RUPIX_STATIC_ASSERT(offsetof(RupixMetadataField, key) == 0, "RupixMetadataField.key offset drift");
+RUPIX_STATIC_ASSERT(offsetof(RupixMetadataField, value) == 8, "RupixMetadataField.value offset drift");
+RUPIX_STATIC_ASSERT(offsetof(RupixRenderReq, target_w) == 0, "RupixRenderReq.target_w offset drift");
+RUPIX_STATIC_ASSERT(offsetof(RupixRenderReq, target_h) == 4, "RupixRenderReq.target_h offset drift");
+RUPIX_STATIC_ASSERT(offsetof(RupixRenderReq, budget_bytes) == 8, "RupixRenderReq.budget_bytes offset drift");
+RUPIX_STATIC_ASSERT(offsetof(RupixRenderReq, flags) == 12, "RupixRenderReq.flags offset drift");
+RUPIX_STATIC_ASSERT(offsetof(RupixRenderReq, frame_index) == 16, "RupixRenderReq.frame_index offset drift");
+RUPIX_STATIC_ASSERT(offsetof(RupixRenderReq, page_index) == 20, "RupixRenderReq.page_index offset drift");
+RUPIX_STATIC_ASSERT(offsetof(RupixRenderOut, actual_w) == 0, "RupixRenderOut.actual_w offset drift");
+RUPIX_STATIC_ASSERT(offsetof(RupixRenderOut, actual_h) == 4, "RupixRenderOut.actual_h offset drift");
+RUPIX_STATIC_ASSERT(offsetof(RupixRenderOut, bytes_needed) == 8, "RupixRenderOut.bytes_needed offset drift");
+RUPIX_STATIC_ASSERT(offsetof(RupixRenderOut, pixel_format) == 16, "RupixRenderOut.pixel_format offset drift");
+RUPIX_STATIC_ASSERT(offsetof(RupixRenderOut, bit_depth) == 20, "RupixRenderOut.bit_depth offset drift");
+RUPIX_STATIC_ASSERT(offsetof(RupixRenderOut, orientation) == 24, "RupixRenderOut.orientation offset drift");
+RUPIX_STATIC_ASSERT(offsetof(RupixRenderOut, already_oriented) == 28, "RupixRenderOut.already_oriented offset drift");
+RUPIX_STATIC_ASSERT(offsetof(RupixRenderOut, frame_count) == 32, "RupixRenderOut.frame_count offset drift");
+RUPIX_STATIC_ASSERT(offsetof(RupixRenderOut, frame_delay_ms) == 36, "RupixRenderOut.frame_delay_ms offset drift");
+RUPIX_STATIC_ASSERT(offsetof(RupixRenderOut, page_count) == 40, "RupixRenderOut.page_count offset drift");
+RUPIX_STATIC_ASSERT(offsetof(RupixRenderOut, icc_len) == 44, "RupixRenderOut.icc_len offset drift");
 
 /* ---------------------------------------------------------------------------
  * 4. Last-error plumbing (thread-local; single decode thread per contract)
@@ -256,7 +290,7 @@ void rupix_set_last_error(const char* msg); /* NULL clears */
 /* Optional: declare which decode kinds this decoder answers for. Put it right after
  * RUPIX_DECLARE_DECODER, in the same translation unit:
  *
- *   RUPIX_DECLARE_DECODER("stb", "STB Image", "psd;hdr", "...", 0, 1)
+ *   RUPIX_DECLARE_DECODER("qoi", "QOI Image", "qoi", "...", 0, 1)
  *   RUPIX_EXPORT_CAPS(RUPIX_CAP_FULL | RUPIX_CAP_MULTIPAGE)
  *
  * Omit it if you only do full decoding - the host derives caps (see RUPIX_CAP_*). */
@@ -280,12 +314,44 @@ void rupix_set_last_error(const char* msg); /* NULL clears */
  * non-terminating loops - that is rule 10 (work must be linear in input size).
  * ------------------------------------------------------------------------ */
 
+/* Hard-fault SEH codes (identical to <windows.h>; the kit stays header-light). */
+#define RUPIX_EXCEPTION_ACCESS_VIOLATION    0xC0000005ul
+#define RUPIX_EXCEPTION_IN_PAGE_ERROR       0xC0000006ul
+#define RUPIX_EXCEPTION_ILLEGAL_INSTRUCTION 0xC000001Dul
+#define RUPIX_EXCEPTION_PRIV_INSTRUCTION    0xC0000096ul
+#define RUPIX_STATUS_STACK_OVERFLOW         0xC00000FDul
+
+/* CRT helper: re-arm the stack guard page after catching a stack overflow.
+ * Without it the *next* deep recursion tramples past the stack end instead of
+ * raising STATUS_STACK_OVERFLOW. Mirrors main/seh_shim.c. */
+extern int _resetstkoflw(void);
+/* SEH intrinsics, declared here to avoid dragging in <windows.h> / <excpt.h>. */
+unsigned long __cdecl _exception_code(void);
+
+/* Only hard faults are swallowed; C++ exceptions (0xE06D7363) and other codes
+ * keep searching so the host's `catch_unwind` / SEH layer sees them. */
+static int rupix__seh_filter(unsigned long code) {
+    return (code == RUPIX_EXCEPTION_ACCESS_VIOLATION ||
+            code == RUPIX_EXCEPTION_IN_PAGE_ERROR ||
+            code == RUPIX_EXCEPTION_ILLEGAL_INSTRUCTION ||
+            code == RUPIX_EXCEPTION_PRIV_INSTRUCTION ||
+            code == RUPIX_STATUS_STACK_OVERFLOW) ? 1 /* EXCEPTION_EXECUTE_HANDLER */
+                                                 : 0 /* EXCEPTION_CONTINUE_SEARCH */;
+}
+
 #define RUPIX_GUARD_ENTER __try {
 
 #define RUPIX_GUARD_LEAVE(code)                                                                 \
     }                                                                                           \
-    __except (1 /* EXCEPTION_EXECUTE_HANDLER */) {                                              \
-        rupix_set_last_error("access violation caught by SEH guard");                           \
+    __except (rupix__seh_filter(_exception_code())) {                                           \
+        unsigned long c_ = _exception_code();                                                   \
+        if (c_ == RUPIX_STATUS_STACK_OVERFLOW) { (void)_resetstkoflw(); }                        \
+        rupix_set_last_error(                                                                   \
+            c_ == RUPIX_EXCEPTION_IN_PAGE_ERROR                                                 \
+                ? "in-page error caught by SEH guard (media unavailable)"                        \
+                : c_ == RUPIX_STATUS_STACK_OVERFLOW                                             \
+                    ? "stack overflow caught by SEH guard"                                      \
+                    : "hard fault caught by SEH guard");                                        \
         (code) = RUPIX_ERR_PANIC;                                                               \
     }
 
@@ -307,18 +373,10 @@ typedef int32_t (*RupixRenderFn)(const uint8_t* data, size_t len,
                                  uint8_t* out, size_t out_cap,
                                  RupixRenderOut* info, const char* ext);
 
-/* iv_export_svg (OPTIONAL, v5 addition, does not bump RUPIX_ABI_VERSION): export the
- * vector scene as UTF-8 SVG text bytes. Two-phase, same shape as iv_render:
- *   call 1: out == NULL -> convert and store the required byte count (excluding the
- *           trailing NUL) into *needed when needed != NULL; return RUPIX_ERR_*.
- *   call 2: host allocates `needed` bytes and calls again with out != NULL;
- *           out_cap < needed -> RUPIX_ERR_BUFFER_TOO_SMALL (nothing is written);
- *           otherwise the SVG bytes are written and RUPIX_ERR_OK is returned.
- * The SVG must be self-contained and independently renderable (the root element
- * carries a size; text stays as <text> with a generic font-family - the host's
- * resvg renders it with system fonts). The buffer is host-owned; the decoder only
- * writes. Decoders without vector export simply omit the symbol (the host probes
- * it with GetProcAddress); only CAP_VECTOR decoders should implement it. */
+/* iv_export_svg: FROZEN HISTORICAL SYMBOL (v5 addition). The host retired it and
+ * never probes or calls it (main/src/core/abi.rs ABI_RETIRED_SYMBOLS); the typedef
+ * stays only so the frozen ABI surface is documented. Do NOT implement it in new
+ * decoders - vector decoders render through iv_render / iv_render_region. */
 typedef int32_t (*RupixExportSvgFn)(const uint8_t* data, size_t len,
                                     uint8_t* out, size_t out_cap, size_t* needed);
 
